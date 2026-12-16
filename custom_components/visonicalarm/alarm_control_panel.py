@@ -41,7 +41,7 @@ SCAN_INTERVAL = timedelta(seconds=10)
 
 def setup_platform(hass, config, add_devices, discovery_info=None):
     """ Set up the Visonic Alarm platform. """
-    hub.update()
+    hub.first_update()
     visonic_alarm = VisonicAlarm(hass)
     add_devices([visonic_alarm])
 

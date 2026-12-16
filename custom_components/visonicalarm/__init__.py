@@ -16,7 +16,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.util import Throttle
 import homeassistant.helpers.config_validation as cv
 
-REQUIREMENTS = ['visonicalarm2==3.3.6', 'python-dateutil==2.7.3']
+REQUIREMENTS = ['git+https://github.com/ansi4/VisonicAlarm2@f261e04533c35558606ca3ff66b01b87ed74f821#visonicalarm2==3.3.7.dev1', 'python-dateutil==2.7.3']
 
 _LOGGER = logging.getLogger(__name__)
 

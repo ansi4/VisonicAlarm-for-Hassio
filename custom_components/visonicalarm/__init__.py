@@ -3,7 +3,6 @@ Support for Visonic Alarm components.
 
 """
 import logging
-import threading
 from datetime import timedelta
 from datetime import datetime
 
@@ -11,11 +10,8 @@ import voluptuous as vol
 
 from homeassistant.const import (CONF_HOST, CONF_NAME)
 from homeassistant.helpers import discovery
-from homeassistant.helpers.entity import Entity
 from homeassistant.util import Throttle
 import homeassistant.helpers.config_validation as cv
-
-REQUIREMENTS = ['visonicalarm2==3.3.1', 'python-dateutil==2.7.3']
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -28,13 +24,6 @@ CONF_USER_PASSWORD = 'user_password'
 CONF_PANEL_ID = 'panel_id'
 CONF_PARTITION = 'partition'
 CONF_EVENT_HOUR_OFFSET = 'event_hour_offset'
-
-STATE_ATTR_SYSTEM_NAME = 'system_name'
-STATE_ATTR_SYSTEM_SERIAL_NUMBER = 'serial_number'
-STATE_ATTR_SYSTEM_MODEL = 'model'
-STATE_ATTR_SYSTEM_READY = 'ready'
-STATE_ATTR_SYSTEM_ACTIVE = 'active'
-STATE_ATTR_SYSTEM_CONNECTED = 'connected'
 
 DEFAULT_NAME = 'Visonic Alarm'
 DEFAULT_PARTITION = 'ALL'
@@ -68,8 +57,6 @@ def setup(hass, config):
     if not HUB.connect():
         return False
 
-    HUB.update()
-
     # Load the supported platforms
     for component in ('sensor', 'alarm_control_panel'):
         discovery.load_platform(hass, component, DOMAIN, {}, config)
@@ -77,17 +64,14 @@ def setup(hass, config):
     return True
 
 
-class VisonicAlarmHub(Entity):
+class VisonicAlarmHub:
     """ A Visonic Alarm hub wrapper class. """
 
     def __init__(self, domain_config, visonicalarm):
         """ Initialize the Visonic Alarm hub. """
 
         self.config = domain_config
-        self._visonicalarm = visonicalarm
         self._last_update = None
-
-        self._lock = threading.Lock()
 
         self.alarm = visonicalarm.System(domain_config[CONF_HOST],
                                          domain_config[CONF_APP_ID],
@@ -113,23 +97,19 @@ class VisonicAlarmHub(Entity):
 
     @Throttle(timedelta(seconds=10))
     def update(self):
-        """ Update all alarm statuses. """
+        """ Update all alarm statuses.
+
+        The library does not report an expired session, so any failure is
+        treated as one: log in again and retry once.
+        """
         try:
-            if self.alarm.is_token_valid == False:
-                self.alarm.connect()
-            
-            self.alarm.update_status()
-            #self.alarm.update_alarms()
-            #self.alarm.update_troubles()
-            #self.alarm.update_alerts()
-            self.alarm.update_devices()
-
-            self._last_update = datetime.now()
+            self._refresh()
         except Exception as ex:
-            _LOGGER.error('Update failed: %s', ex)
-            raise
+            _LOGGER.warning('Update failed, logging in again: %s', ex)
+            self.alarm.connect()
+            self._refresh()
 
-    @property
-    def name(self):
-        """ Return the name of the hub."""
-        return "Visonic Alarm Hub"
+    def _refresh(self):
+        self.alarm.update_status()
+        self.alarm.update_devices()
+        self._last_update = datetime.now()

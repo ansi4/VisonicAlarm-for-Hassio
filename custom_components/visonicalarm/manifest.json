@@ -2,10 +2,12 @@
   "domain": "visonicalarm",
   "name": "Visonic/Bentel/Tyco Alarm System",
   "documentation": "https://github.com/And3rsL/VisonicAlarm-for-Hassio",
+  "issue_tracker": "https://github.com/And3rsL/VisonicAlarm-for-Hassio/issues",
   "version": "v3.3.1",
+  "iot_class": "cloud_polling",
   "requirements": [
     "visonicalarm2==3.3.1",
-    "python-dateutil==2.7.3"
+    "python-dateutil>=2.8.0"
   ],
   "dependencies": [],
   "codeowners": ["@And3rsL"]

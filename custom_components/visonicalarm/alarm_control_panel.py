@@ -7,20 +7,20 @@ from time import sleep
 from datetime import timedelta
 
 import homeassistant.components.alarm_control_panel as alarm
-from homeassistant.components.alarm_control_panel import AlarmControlPanelEntityFeature
+from homeassistant.components.alarm_control_panel import (
+    AlarmControlPanelState,
+    AlarmControlPanelEntityFeature
+)
 import homeassistant.components.persistent_notification as pn
 from homeassistant.const import (
     ATTR_CODE_FORMAT,
     EVENT_STATE_CHANGED,
     STATE_UNKNOWN,
 )
-from homeassistant.components.alarm_control_panel import (
-    AlarmControlPanelState,
-    AlarmControlPanelEntityFeature
-)
+
 from . import CONF_EVENT_HOUR_OFFSET, CONF_NO_PIN_REQUIRED, CONF_CODE_ARM_REQUIRED, CONF_USER_CODE, HUB as hub
 
-SUPPORT_VISONIC = (AlarmControlPanelEntityFeature.ARM_HOME | AlarmControlPanelEntityFeature.ARM_AWAY)
+SUPPORT_VISONIC = AlarmControlPanelEntityFeature.ARM_HOME | AlarmControlPanelEntityFeature.ARM_AWAY
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -126,7 +126,7 @@ class VisonicAlarm(alarm.AlarmControlPanelEntity):
             return 'hass:bell-ring'
     
     @property
-    def alarm_state(self):
+    def alarm_state(self) -> AlarmControlPanelState | None:
         """ Return the state of the alarm. """
         return self._attr_alarm_state
 
@@ -180,7 +180,14 @@ class VisonicAlarm(alarm.AlarmControlPanelEntity):
         elif status == 'ALARM':
             self._attr_alarm_state = AlarmControlPanelState.TRIGGERED
         else:
-            self._attr_alarm_state = status
+            try:
+                _LOGGER.warning("Unknown alarm state: %s. Trying to parse.", status)
+                parsed_status = AlarmControlPanelState(status.lower())
+                self._attr_alarm_state = parsed_status
+            except ValueError:
+                _LOGGER.error("Unable to parse alarm state: %s", status)
+                pn.create(self._hass, 'Unknown alarm state: %s' % status, title='Alarm State Error')
+                self._attr_alarm_state = None
 
     @property
     def supported_features(self) -> int:

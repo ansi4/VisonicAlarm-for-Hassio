@@ -9,6 +9,7 @@ from datetime import datetime
 import voluptuous as vol
 
 from homeassistant.const import (CONF_HOST, CONF_NAME)
+from homeassistant.exceptions import PlatformNotReady
 from homeassistant.helpers import discovery
 from homeassistant.util import Throttle
 import homeassistant.helpers.config_validation as cv
@@ -54,10 +55,9 @@ def setup(hass, config):
     from visonic import alarm as visonicalarm
     global HUB
     HUB = VisonicAlarmHub(config[DOMAIN], visonicalarm)
-    if not HUB.connect():
-        return False
 
-    # Load the supported platforms
+    # Load the supported platforms. They connect on their first update and
+    # retry setup if the Visonic server is unreachable.
     for component in ('sensor', 'alarm_control_panel'):
         discovery.load_platform(hass, component, DOMAIN, {}, config)
 
@@ -72,6 +72,7 @@ class VisonicAlarmHub:
 
         self.config = domain_config
         self._last_update = None
+        self._needs_connect = True
 
         self.alarm = visonicalarm.System(domain_config[CONF_HOST],
                                          domain_config[CONF_APP_ID],
@@ -81,35 +82,36 @@ class VisonicAlarmHub:
                                          domain_config[CONF_PANEL_ID],
                                          domain_config[CONF_PARTITION])
 
-    def connect(self):
-        """ Setup a connection to the Visonic API server. """
-        try:
-            self.alarm.connect()
-            return True
-        except Exception as ex:
-            _LOGGER.error('Connection failed: %s', ex)
-            return False
-
     @property
     def last_update(self):
         """ Return the last update timestamp. """
         return self._last_update
 
+    def first_update(self):
+        """ Fetch data for platform setup. Raise PlatformNotReady until it
+        arrives, so Home Assistant retries the setup later. """
+        try:
+            self.update()
+        except Exception as ex:
+            raise PlatformNotReady(f'Unable to reach Visonic server: {ex}') from ex
+        # Another platform may hold the throttle and still be fetching.
+        if self._last_update is None:
+            raise PlatformNotReady('Waiting for the first Visonic update')
+
     @Throttle(timedelta(seconds=10))
     def update(self):
-        """ Update all alarm statuses.
-
-        The library does not report an expired session, so any failure is
-        treated as one: log in again and retry once.
-        """
+        """ Update all alarm statuses. """
         try:
-            self._refresh()
-        except Exception as ex:
-            _LOGGER.warning('Update failed, logging in again: %s', ex)
-            self.alarm.connect()
-            self._refresh()
+            if self._needs_connect:
+                self.alarm.connect()
+                self._needs_connect = False
 
-    def _refresh(self):
-        self.alarm.update_status()
-        self.alarm.update_devices()
-        self._last_update = datetime.now()
+            self.alarm.update_status()
+            self.alarm.update_devices()
+
+            self._last_update = datetime.now()
+        except Exception as ex:
+            # Log in again on the next update; the session may have expired.
+            self._needs_connect = True
+            _LOGGER.error('Update failed: %s', ex)
+            raise

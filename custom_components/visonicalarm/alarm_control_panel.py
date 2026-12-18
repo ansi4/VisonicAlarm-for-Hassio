@@ -49,6 +49,7 @@ EVENT_STATES = (
 
 def setup_platform(hass, config, add_devices, discovery_info=None):
     """ Set up the Visonic Alarm platform. """
+    hub.first_update()
     add_devices([VisonicAlarm()], True)
 
 
@@ -102,8 +103,11 @@ class VisonicAlarm(AlarmControlPanelEntity):
         hub.update(no_throttle=force)
         status = hub.alarm.state
         new_state = STATE_MAP.get(status)
-        if new_state is None:
-            _LOGGER.debug('Unknown panel state: %s', status)
+        if new_state is None and status:
+            try:
+                new_state = AlarmControlPanelState(status.lower())
+            except ValueError:
+                _LOGGER.debug('Unknown panel state: %s', status)
 
         if new_state != self._attr_alarm_state and new_state in EVENT_STATES:
             self._update_last_event()

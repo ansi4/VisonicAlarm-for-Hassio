@@ -5,7 +5,7 @@ from uuid import uuid4
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, OptionsFlow
-from homeassistant.const import CONF_HOST, CONF_NAME
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_VERIFY_SSL
 from homeassistant.core import callback
 
 from . import create_system
@@ -93,4 +93,6 @@ class VisonicAlarmOptionsFlow(OptionsFlow):
             vol.Required(CONF_EVENT_HOUR_OFFSET,
                          default=options.get(CONF_EVENT_HOUR_OFFSET, 0)):
                 vol.All(vol.Coerce(int), vol.Range(min=-24, max=24)),
+            vol.Required(CONF_VERIFY_SSL,
+                         default=options.get(CONF_VERIFY_SSL, True)): bool,
         }))

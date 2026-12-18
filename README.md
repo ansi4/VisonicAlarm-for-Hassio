@@ -9,9 +9,10 @@ It is dependant on the Python module: https://github.com/And3rsL/VisonicAlarm2 w
 This is unsupported by Visonic - they don't publish their REST API. It is also unsupported by me. I accept no liability for your use of the component or library nor for any loss or damage resulting from security breaches at your property.
 
 ### Introduction
-This component will create one **alarm_control_panel** that let you show the current state of the alarm system and also to arm and disarm the system. It will also create one **sensor** for every door/window contact that let you see if the doors or windows are open or closed.
+This component creates one **alarm panel** device that shows the state of the alarm system and lets you arm and disarm it. Every door/window contact and motion detector gets its own device under it:
 
-The Alarm Control Panel will be called **alarm_control_panel.visonic_alarm** and the contact sensors will be called **sensor.visonic_alarm_contact_ID** (where ID is the contact ID in the alarm system).
+- **Contacts** are binary sensors that are on when the door or window is open.
+- **Motion detectors** have an **Armed** binary sensor that is on when their zone is armed. The API does not report motion itself.
 
 It polls the API server every 10 seconds, which is the same interval as the app does its updates. So there is up to a 10 second delay between updates.
 
@@ -19,25 +20,14 @@ It polls the API server every 10 seconds, which is the same interval as the app 
 The component has only been tested with a Visonic PowerMaster 10 with a PowerLink 3 ethernet module, so it might not work with (but should) other Visonic alarm systems.
 
 ### Configuration
-Now to the configuration of Home Assistant.
+Go to **Settings > Devices & services > Add integration** and pick **Visonic/Bentel/Tyco Alarm System**.
 
-Open the configuration file (`configuration.yaml`) and use the following code:
-```yaml
-visonicalarm:
-  host: YOURALARMCOMPANY.tycomonitor.com
-  panel_id: 123456
-  user_code: 1234
-  app_id: 00000000-0000-0000-0000-000000000000
-  user_email: 'example@email.com'
-  user_password: 'yourpassword'
-  partition: -1
-  no_pin_required: False
-```
+The **server**, **panel ID**, **user code**, **email** and **password** are the same ones you use in the Visonic-GO/BW app. The user must be the MASTER USER, and the panel must already be added to the account. The **app ID** is any UUID; a new one is filled in for you.
 
-The **host**, **user_code**, **panel_id**, **user_email**, **user_password** are the same you are using when logging in to your system via the Visonic-GO/BW app,
-and **user_id** is just a uniqe id generated from this site: https://www.uuidgenerator.net/ so make sure you replace 00000000-0000-0000-0000-000000000000 with an ID that you generate with that site. There is only support for the -1 partition.
+Under **Configure** you can choose whether a code is needed to arm or disarm, and shift event log times by a number of hours.
 
-Please be sure that the user is the MASTER USER and you alredy added your panel in your registered account
+#### Upgrading from YAML
+An existing `visonicalarm:` YAML configuration is imported automatically on the first start, and the alarm panel keeps its entity id. Then remove it from `configuration.yaml`. The old `sensor.*` contact entities are replaced by `binary_sensor.*` entities, so update automations that use them and delete the old ones.
 
 ### Screenshots ###
 ![Alarm Panel dialog](https://github.com/And3rsL/VisonicAlarm-for-Hassio/blob/master/HomeAssistantArmDialog2.png)

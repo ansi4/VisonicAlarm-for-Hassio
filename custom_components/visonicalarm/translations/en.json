@@ -1,0 +1,42 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Use the same details as in the Visonic-GO or BW app. The user must be the master user.",
+        "data": {
+          "host": "Server (for example yourcompany.tycomonitor.com)",
+          "panel_id": "Panel ID",
+          "user_code": "User code",
+          "user_email": "Email",
+          "user_password": "Password",
+          "app_id": "App ID (any UUID)",
+          "partition": "Partition"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect. Check the details and try again."
+    },
+    "abort": {
+      "already_configured": "This panel is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "no_pin_required": "Never ask for a code",
+          "code_arm_required": "Ask for a code when arming",
+          "event_hour_offset": "Hours to add to event log times"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "zone_armed": {
+        "name": "Armed"
+      }
+    }
+  }
+}

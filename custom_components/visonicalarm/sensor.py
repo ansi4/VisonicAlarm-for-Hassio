@@ -96,7 +96,7 @@ class VisonicAlarmContact(Entity):
     def icon(self):
         """Return icon."""
         icon = None
-        if "24H" in self._zone:
+        if self._zone and "24H" in self._zone:
             if self._state == STATE_CLOSED:
                 icon = "mdi:hours-24"
             elif self._state == STATE_OPEN:
@@ -123,11 +123,11 @@ class VisonicAlarmContact(Entity):
 
             device = self._alarm.get_device_by_id(self._id)
 
-            status = device.state
-
-            if status is None:
+            if device is None:
                 _LOGGER.warning("Device could not be found: %s", self._id)
                 return
+
+            status = device.state
 
             if status == "opened":
                 self._state = STATE_OPEN
@@ -154,16 +154,11 @@ class VisonicAlarmContact(Entity):
             else:
                 self._state = STATE_UNKNOWN
 
-            # orig_level = _LOGGER.level
-            # _LOGGER.setLevel(logging.DEBUG)
-            # _LOGGER.debug("alarm.state %s", self._alarm.state)
-            # _LOGGER.setLevel(orig_level)
-
             self._zone = device.zone
             self._name = device.name
             self._device_type = device.device_type
             self._subtype = device.subtype
 
-            _LOGGER.debug("Device state updated to %d W", self._state)
+            _LOGGER.debug("Device %s state updated to %s", self._id, self._state)
         except OSError as error:
             _LOGGER.warning("Could not update the device information: %s", error)

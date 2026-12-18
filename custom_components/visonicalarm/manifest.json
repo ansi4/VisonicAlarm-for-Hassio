@@ -11,7 +11,7 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/And3rsL/VisonicAlarm-for-Hassio/issues",
   "requirements": [
-    "git+https://github.com/ansi4/VisonicAlarm2@ab6bdefc24590088b1c694aae2ae86023c2fb2f1#visonicalarm2==3.3.7.dev2"
+    "git+https://github.com/ansi4/VisonicAlarm2@197ecbccdfef3e1be975e544f61595aaedf83741#visonicalarm2==3.3.7.dev2"
   ],
   "version": "v4.0.0"
 }

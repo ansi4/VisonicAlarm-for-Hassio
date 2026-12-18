@@ -10,12 +10,13 @@ from datetime import datetime
 import voluptuous as vol
 
 from homeassistant.const import (CONF_HOST, CONF_NAME)
+from homeassistant.exceptions import PlatformNotReady
 from homeassistant.helpers import discovery
 from homeassistant.helpers.entity import Entity
 from homeassistant.util import Throttle
 import homeassistant.helpers.config_validation as cv
 
-REQUIREMENTS = ['visonicalarm2==3.3.6', 'python-dateutil==2.7.3']
+REQUIREMENTS = ['git+https://github.com/ansi4/VisonicAlarm2@f261e04533c35558606ca3ff66b01b87ed74f821#visonicalarm2==3.3.7.dev1', 'python-dateutil==2.7.3']
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -65,12 +66,9 @@ def setup(hass, config):
     from visonic import alarm as visonicalarm
     global HUB
     HUB = VisonicAlarmHub(config[DOMAIN], visonicalarm)
-    if not HUB.connect():
-        return False
 
-    HUB.update()
-
-    # Load the supported platforms
+    # Load the supported platforms. They connect on their first update and
+    # retry setup if the Visonic server is unreachable.
     for component in ('sensor', 'alarm_control_panel'):
         discovery.load_platform(hass, component, DOMAIN, {}, config)
 
@@ -86,6 +84,7 @@ class VisonicAlarmHub(Entity):
         self.config = domain_config
         self._visonicalarm = visonicalarm
         self._last_update = None
+        self._needs_connect = True
 
         self._lock = threading.Lock()
 
@@ -97,27 +96,30 @@ class VisonicAlarmHub(Entity):
                                          domain_config[CONF_PANEL_ID],
                                          domain_config[CONF_PARTITION])
 
-    def connect(self):
-        """ Setup a connection to the Visonic API server. """
-        try:
-            self.alarm.connect()
-            return True
-        except Exception as ex:
-            _LOGGER.error('Connection failed: %s', ex)
-            return False
-
     @property
     def last_update(self):
         """ Return the last update timestamp. """
         return self._last_update
 
+    def first_update(self):
+        """ Fetch data for platform setup. Raise PlatformNotReady until it
+        arrives, so Home Assistant retries the setup later. """
+        try:
+            self.update()
+        except Exception as ex:
+            raise PlatformNotReady(f'Unable to reach Visonic server: {ex}') from ex
+        # Another platform may hold the throttle and still be fetching.
+        if self._last_update is None:
+            raise PlatformNotReady('Waiting for the first Visonic update')
+
     @Throttle(timedelta(seconds=10))
     def update(self):
         """ Update all alarm statuses. """
         try:
-            if self.alarm.is_token_valid == False:
+            if self._needs_connect:
                 self.alarm.connect()
-            
+                self._needs_connect = False
+
             self.alarm.update_status()
             #self.alarm.update_alarms()
             #self.alarm.update_troubles()
@@ -126,6 +128,8 @@ class VisonicAlarmHub(Entity):
 
             self._last_update = datetime.now()
         except Exception as ex:
+            # Log in again on the next update; the session may have expired.
+            self._needs_connect = True
             _LOGGER.error('Update failed: %s', ex)
             raise
 

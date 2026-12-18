@@ -4,7 +4,7 @@
   "documentation": "https://github.com/And3rsL/VisonicAlarm-for-Hassio",
   "version": "v3.3.6",
   "requirements": [
-    "visonicalarm2==3.3.6",
+    "git+https://github.com/ansi4/VisonicAlarm2@f261e04533c35558606ca3ff66b01b87ed74f821#visonicalarm2==3.3.7.dev1",
     "python-dateutil==2.7.3"
   ],
   "dependencies": [],

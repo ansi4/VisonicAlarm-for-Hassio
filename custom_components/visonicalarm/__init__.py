@@ -3,7 +3,7 @@ import voluptuous as vol
 from visonic.alarm import System
 
 from homeassistant.config_entries import SOURCE_IMPORT
-from homeassistant.const import CONF_HOST, CONF_NAME, Platform
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_VERIFY_SSL, Platform
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
@@ -59,16 +59,16 @@ async def async_setup(hass, config):
     return True
 
 
-def create_system(data):
+def create_system(data, verify_ssl=True):
     """Create the library's alarm system object from config entry data."""
     return System(data[CONF_HOST], data[CONF_APP_ID], data[CONF_USER_CODE],
                   data[CONF_USER_EMAIL], data[CONF_USER_PASSWORD],
-                  data[CONF_PANEL_ID], data[CONF_PARTITION])
+                  data[CONF_PANEL_ID], data[CONF_PARTITION], verify_ssl)
 
 
 async def async_setup_entry(hass, entry):
     """Set up Visonic Alarm from a config entry."""
-    system = create_system(entry.data)
+    system = create_system(entry.data, entry.options.get(CONF_VERIFY_SSL, True))
     try:
         await hass.async_add_executor_job(system.connect)
     except Exception as err:

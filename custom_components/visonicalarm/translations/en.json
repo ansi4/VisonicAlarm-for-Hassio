@@ -27,7 +27,11 @@
         "data": {
           "no_pin_required": "Never ask for a code",
           "code_arm_required": "Ask for a code when arming",
-          "event_hour_offset": "Hours to add to event log times"
+          "event_hour_offset": "Hours to add to event log times",
+          "verify_ssl": "Verify the server's SSL certificate"
+        },
+        "data_description": {
+          "verify_ssl": "Turn off only while your provider's certificate is expired. Without the check, your login and alarm code could be intercepted."
         }
       }
     }
